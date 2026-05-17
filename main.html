@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AI Assistant</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0a0a0f;
+    --surface: #13131a;
+    --surface2: #1c1c26;
+    --border: rgba(255,255,255,0.07);
+    --border2: rgba(255,255,255,0.12);
+    --accent: #7c6dfa;
+    --accent2: #a78bfa;
+    --accent-glow: rgba(124,109,250,0.25);
+    --text: #f0f0f8;
+    --text-muted: #8888aa;
+    --text-dim: #555570;
+    --user-bg: #7c6dfa;
+    --ai-bg: #1c1c26;
+    --font-head: 'Syne', sans-serif;
+    --font-body: 'DM Sans', sans-serif;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  html, body {
+    height: 100%;
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    font-size: 15px;
+    line-height: 1.6;
+  }
+
+  /* Grid noise texture overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(ellipse 80% 60% at 20% 10%, rgba(124,109,250,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 50% at 80% 90%, rgba(167,139,250,0.08) 0%, transparent 55%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  #app {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    max-width: 780px;
+    margin: 0 auto;
+  }
+
+  /* ── HEADER ── */
+  #header {
+    padding: 20px 28px 18px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+
+  .logo-ring {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1.5px solid var(--accent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 0 16px var(--accent-glow);
+    flex-shrink: 0;
+  }
+
+  .logo-ring svg {
+    width: 20px;
+    height: 20px;
+    stroke: var(--accent2);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .header-info { flex: 1; }
+  .header-title {
+    font-family: var(--font-head);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    color: var(--text);
+  }
+
+  .header-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 1px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #4ade80;
+    box-shadow: 0 0 6px #4ade8099;
+    animation: pulse-dot 2.4s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .clear-btn {
+    background: none;
+    border: 1px solid var(--border2);
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-size: 12px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .clear-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent2);
+    background: var(--accent-glow);
+  }
+
+  /* ── MESSAGES ── */
+  #messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 28px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    scroll-behavior: smooth;
+  }
+
+  #messages::-webkit-scrollbar { width: 4px; }
+  #messages::-webkit-scrollbar-track { background: transparent; }
+  #messages::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  /* Welcome screen */
+  .welcome {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    text-align: center;
+    padding: 40px 20px;
+    animation: fadeUp 0.5s ease;
+  }
+
+  .welcome-icon {
+    width: 64px;
+    height: 64px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, rgba(124,109,250,0.2), rgba(167,139,250,0.1));
+    border: 1px solid rgba(124,109,250,0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 20px;
+    box-shadow: 0 0 32px var(--accent-glow);
+  }
+
+  .welcome-icon svg {
+    width: 30px; height: 30px;
+    stroke: var(--accent2);
+    fill: none;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .welcome h1 {
+    font-family: var(--font-head);
+    font-size: 26px;
+    font-weight: 700;
+    background: linear-gradient(135deg, #e0d8ff, #a78bfa, #7c6dfa);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 10px;
+    letter-spacing: -0.02em;
+  }
+
+  .welcome p {
+    font-size: 14px;
+    color: var(--text-muted);
+    max-width: 380px;
+    line-height: 1.7;
+    margin-bottom: 28px;
+  }
+
+  .suggestion-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    width: 100%;
+    max-width: 480px;
+  }
+
+  .suggestion {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    text-align: left;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: var(--font-body);
+    color: var(--text-muted);
+    font-size: 13px;
+    line-height: 1.45;
+  }
+
+  .suggestion:hover {
+    border-color: rgba(124,109,250,0.4);
+    background: rgba(124,109,250,0.07);
+    color: var(--text);
+    transform: translateY(-1px);
+  }
+
+  .suggestion .sug-label {
+    font-size: 11px;
+    color: var(--accent2);
+    font-weight: 500;
+    margin-bottom: 3px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+
+  /* Message bubbles */
+  .msg-row {
+    display: flex;
+    gap: 12px;
+    animation: fadeUp 0.25s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-row.user { flex-direction: row-reverse; }
+
+  .msg-avatar {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .msg-row.ai .msg-avatar {
+    background: rgba(124,109,250,0.15);
+    border: 1px solid rgba(124,109,250,0.3);
+  }
+
+  .msg-row.ai .msg-avatar svg {
+    width: 16px; height: 16px;
+    stroke: var(--accent2);
+    fill: none;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .msg-row.user .msg-avatar {
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border2);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-muted);
+    font-family: var(--font-head);
+  }
+
+  .msg-content { max-width: 78%; }
+
+  .msg-bubble {
+    padding: 13px 17px;
+    border-radius: var(--radius);
+    font-size: 14.5px;
+    line-height: 1.7;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+
+  .msg-row.ai .msg-bubble {
+    background: var(--ai-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px 16px 16px 16px;
+    color: var(--text);
+  }
+
+  .msg-row.user .msg-bubble {
+    background: var(--user-bg);
+    color: #fff;
+    border-radius: 16px 4px 16px 16px;
+    box-shadow: 0 4px 20px rgba(124,109,250,0.35);
+  }
+
+  .msg-time {
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-top: 5px;
+    padding: 0 4px;
+  }
+
+  .msg-row.user .msg-time { text-align: right; }
+
+  /* Typing indicator */
+  .typing-bubble {
+    background: var(--ai-bg);
+    border: 1px solid var(--border);
+    border-radius: 4px 16px 16px 16px;
+    padding: 14px 20px;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .typing-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: typingBounce 1.3s ease-in-out infinite;
+  }
+
+  .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+  .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+
+  @keyframes typingBounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+    30% { transform: translateY(-6px); opacity: 1; }
+  }
+
+  /* ── INPUT AREA ── */
+  #input-area {
+    padding: 16px 28px 24px;
+    flex-shrink: 0;
+    border-top: 1px solid var(--border);
+  }
+
+  #input-wrap {
+    display: flex;
+    align-items: flex-end;
+    gap: 10px;
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius);
+    padding: 10px 12px 10px 16px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+
+  #input-wrap:focus-within {
+    border-color: rgba(124,109,250,0.5);
+    box-shadow: 0 0 0 3px rgba(124,109,250,0.1);
+  }
+
+  #user-input {
+    flex: 1;
+    background: none;
+    border: none;
+    outline: none;
+    font-family: var(--font-body);
+    font-size: 14.5px;
+    color: var(--text);
+    resize: none;
+    min-height: 24px;
+    max-height: 180px;
+    line-height: 1.6;
+    padding: 2px 0;
+  }
+
+  #user-input::placeholder { color: var(--text-dim); }
+
+  #send-btn {
+    width: 38px;
+    height: 38px;
+    flex-shrink: 0;
+    border-radius: 10px;
+    background: var(--accent);
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    box-shadow: 0 4px 16px rgba(124,109,250,0.4);
+  }
+
+  #send-btn:hover:not(:disabled) {
+    background: var(--accent2);
+    transform: scale(1.05);
+    box-shadow: 0 6px 20px rgba(124,109,250,0.5);
+  }
+
+  #send-btn:active:not(:disabled) { transform: scale(0.96); }
+  #send-btn:disabled { background: var(--surface2); box-shadow: none; cursor: not-allowed; opacity: 0.5; }
+
+  #send-btn svg {
+    width: 18px; height: 18px;
+    stroke: #fff;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .input-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    padding: 0 2px;
+  }
+
+  .hint { font-size: 11.5px; color: var(--text-dim); }
+  .hint kbd {
+    font-family: var(--font-body);
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 10.5px;
+    color: var(--text-muted);
+  }
+
+  #token-count { font-size: 11px; color: var(--text-dim); }
+
+  /* Error toast */
+  .error-bubble {
+    background: rgba(239,68,68,0.1);
+    border: 1px solid rgba(239,68,68,0.25);
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-size: 13px;
+    color: #f87171;
+    display: flex;
+    gap: 8px;
+    align-items: flex-start;
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div id="header">
+    <div class="logo-ring">
+      <svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+    </div>
+    <div class="header-info">
+      <div class="header-title">AI Assistant</div>
+      <div class="header-sub">
+        <span class="status-dot"></span>
+        Powered by Claude Sonnet
+      </div>
+    </div>
+    <button class="clear-btn" onclick="clearChat()">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      Clear
+    </button>
+  </div>
+
+  <div id="messages">
+    <div class="welcome" id="welcome-screen">
+      <div class="welcome-icon">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>
+      </div>
+      <h1>What can I help with?</h1>
+      <p>Ask me anything — I can answer questions, write content, explain concepts, analyze problems, and more.</p>
+      <div class="suggestion-grid">
+        <button class="suggestion" onclick="useSuggestion(this)">
+          <div class="sug-label">Explain</div>
+          How does quantum entanglement work?
+        </button>
+        <button class="suggestion" onclick="useSuggestion(this)">
+          <div class="sug-label">Create</div>
+          Write a short story about a time traveler
+        </button>
+        <button class="suggestion" onclick="useSuggestion(this)">
+          <div class="sug-label">Analyze</div>
+          What are the pros and cons of solar energy?
+        </button>
+        <button class="suggestion" onclick="useSuggestion(this)">
+          <div class="sug-label">Assist</div>
+          Give me 5 tips to improve my focus
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div id="input-area">
+    <div id="input-wrap">
+      <textarea id="user-input" placeholder="Message AI Assistant…" rows="1"></textarea>
+      <button id="send-btn" onclick="sendMessage()" aria-label="Send">
+        <svg viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+      </button>
+    </div>
+    <div class="input-footer">
+      <span class="hint"><kbd>Enter</kbd> to send &nbsp;·&nbsp; <kbd>Shift+Enter</kbd> for new line</span>
+      <span id="token-count"></span>
+    </div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'https://api.anthropic.com/v1/messages';
+  const MODEL   = 'claude-sonnet-4-20250514';
+  const SYSTEM  = 'You are a helpful, knowledgeable, and friendly AI assistant. Give clear, thoughtful, and accurate responses. Use plain text without markdown symbols like ** or ##. Keep responses concise but complete.';
+
+  let history = [];
+  let loading = false;
+
+  const messagesEl  = document.getElementById('messages');
+  const inputEl     = document.getElementById('user-input');
+  const sendBtn     = document.getElementById('send-btn');
+  const tokenCountEl= document.getElementById('token-count');
+
+  /* Auto-resize textarea */
+  inputEl.addEventListener('input', () => {
+    inputEl.style.height = 'auto';
+    inputEl.style.height = Math.min(inputEl.scrollHeight, 180) + 'px';
+    const len = inputEl.value.length;
+    tokenCountEl.textContent = len > 0 ? `${len} / 2000` : '';
+  });
+
+  inputEl.addEventListener('keydown', e => {
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
+  });
+
+  function useSuggestion(btn) {
+    const text = btn.innerText.replace(/^[A-Z]+\n/, '').trim();
+    inputEl.value = text;
+    inputEl.dispatchEvent(new Event('input'));
+    sendMessage();
+  }
+
+  function clearChat() {
+    history = [];
+    messagesEl.innerHTML = `
+      <div class="welcome" id="welcome-screen">
+        <div class="welcome-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/>
+          </svg>
+        </div>
+        <h1>What can I help with?</h1>
+        <p>Ask me anything — I can answer questions, write content, explain concepts, analyze problems, and more.</p>
+        <div class="suggestion-grid">
+          <button class="suggestion" onclick="useSuggestion(this)"><div class="sug-label">Explain</div>How does quantum entanglement work?</button>
+          <button class="suggestion" onclick="useSuggestion(this)"><div class="sug-label">Create</div>Write a short story about a time traveler</button>
+          <button class="suggestion" onclick="useSuggestion(this)"><div class="sug-label">Analyze</div>What are the pros and cons of solar energy?</button>
+          <button class="suggestion" onclick="useSuggestion(this)"><div class="sug-label">Assist</div>Give me 5 tips to improve my focus</button>
+        </div>
+      </div>`;
+  }
+
+  function getTime() {
+    return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function appendMsg(role, text) {
+    const welcome = document.getElementById('welcome-screen');
+    if (welcome) welcome.remove();
+
+    const row = document.createElement('div');
+    row.className = `msg-row ${role}`;
+
+    const avatarEl = document.createElement('div');
+    avatarEl.className = 'msg-avatar';
+    if (role === 'ai') {
+      avatarEl.innerHTML = `<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>`;
+    } else {
+      avatarEl.textContent = 'You';
+    }
+
+    const contentEl = document.createElement('div');
+    contentEl.className = 'msg-content';
+
+    const bubbleEl = document.createElement('div');
+    bubbleEl.className = 'msg-bubble';
+    bubbleEl.textContent = text;
+
+    const timeEl = document.createElement('div');
+    timeEl.className = 'msg-time';
+    timeEl.textContent = getTime();
+
+    contentEl.appendChild(bubbleEl);
+    contentEl.appendChild(timeEl);
+    row.appendChild(avatarEl);
+    row.appendChild(contentEl);
+    messagesEl.appendChild(row);
+    scrollBottom();
+    return bubbleEl;
+  }
+
+  function appendError(msg) {
+    const welcome = document.getElementById('welcome-screen');
+    if (welcome) welcome.remove();
+    const div = document.createElement('div');
+    div.className = 'error-bubble';
+    div.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>${msg}`;
+    messagesEl.appendChild(div);
+    scrollBottom();
+  }
+
+  let typingRow = null;
+
+  function showTyping() {
+    const welcome = document.getElementById('welcome-screen');
+    if (welcome) welcome.remove();
+    typingRow = document.createElement('div');
+    typingRow.className = 'msg-row ai';
+    typingRow.id = 'typing-indicator';
+
+    const av = document.createElement('div');
+    av.className = 'msg-avatar';
+    av.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M4.22 4.22l2.83 2.83M16.95 16.95l2.83 2.83M1 12h4M19 12h4M4.22 19.78l2.83-2.83M16.95 7.05l2.83-2.83"/></svg>`;
+
+    const bubble = document.createElement('div');
+    bubble.className = 'typing-bubble';
+    bubble.innerHTML = '<span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>';
+
+    typingRow.appendChild(av);
+    typingRow.appendChild(bubble);
+    messagesEl.appendChild(typingRow);
+    scrollBottom();
+  }
+
+  function removeTyping() {
+    const t = document.getElementById('typing-indicator');
+    if (t) t.remove();
+    typingRow = null;
+  }
+
+  function scrollBottom() {
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  async function sendMessage() {
+    const text = inputEl.value.trim();
+    if (!text || loading) return;
+
+    loading = true;
+    sendBtn.disabled = true;
+    inputEl.value = '';
+    inputEl.style.height = 'auto';
+    tokenCountEl.textContent = '';
+
+    appendMsg('user', text);
+    history.push({ role: 'user', content: text });
+    showTyping();
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: MODEL,
+          max_tokens: 1000,
+          system: SYSTEM,
+          messages: history
+        })
+      });
+
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.error?.message || `HTTP ${res.status}`);
+      }
+
+      const data = await res.json();
+      const reply = data.content?.[0]?.text || 'Sorry, I received an empty response.';
+
+      removeTyping();
+      appendMsg('ai', reply);
+      history.push({ role: 'assistant', content: reply });
+
+    } catch (e) {
+      removeTyping();
+      appendError(`Something went wrong: ${e.message}. Please try again.`);
+    }
+
+    loading = false;
+    sendBtn.disabled = false;
+    inputEl.focus();
+  }
+</script>
+</body>
+</html>
